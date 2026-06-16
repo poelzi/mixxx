@@ -328,7 +328,7 @@
                 <SetVariable name="state_2">icon/ic_recording_2_32px.svg</SetVariable>
                 <SetVariable name="state_3">icon/ic_recording_3_32px.svg</SetVariable>
                 <SetVariable name="left_connection_control">[Recording],toggle_recording</SetVariable>
-                <SetVariable name="display_connection_control">[Recording],status</SetVariable>
+                <SetVariable name="display_connection_control">[Recording],status_indicator</SetVariable>
               </Template>
             </Children>
           </WidgetGroup>

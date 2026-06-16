@@ -625,7 +625,7 @@
                   <ButtonState>LeftButton</ButtonState>
                 </Connection>
                 <Connection>
-                  <ConfigKey>[Recording],status</ConfigKey>
+                  <ConfigKey>[Recording],status_indicator</ConfigKey>
                 </Connection>
               </PushButton>
 

@@ -6,11 +6,14 @@
 #include <QMutex>
 #include <QStorageInfo>
 
+#include "control/controlindicator.h"
+#include "control/controlproxy.h"
 #include "control/controlpushbutton.h"
 #include "engine/enginemixer.h"
 #include "engine/sidechain/enginerecord.h"
 #include "engine/sidechain/enginesidechain.h"
 #include "errordialoghandler.h"
+#include "mixer/playermanager.h"
 #include "moc_recordingmanager.cpp"
 #include "recording/defs_recording.h"
 
@@ -29,7 +32,9 @@ RecordingManager::RecordingManager(UserSettingsPointer pConfig, EngineMixer* pEn
           m_split_time(0),
           m_iNumberSplits(0),
           m_secondsRecorded(0),
-          m_secondsRecordedSplit(0) {
+          m_secondsRecordedSplit(0),
+          m_iNumConfiguredDecks(0),
+          m_bAutoRecordEnabled(false) {
     m_pToggleRecording = std::make_unique<ControlPushButton>(
             ConfigKey(RECORDING_PREF_KEY, "toggle_recording"));
     connect(m_pToggleRecording.get(),
@@ -37,6 +42,28 @@ RecordingManager::RecordingManager(UserSettingsPointer pConfig, EngineMixer* pEn
             this,
             &RecordingManager::slotToggleRecording);
     m_pCoRecStatus = std::make_unique<ControlObject>(ConfigKey(RECORDING_PREF_KEY, "status"));
+
+    // Persistent on/off setting for auto-start recording (default off). Kept as a
+    // ControlObject so it persists to the config, is controller-mappable, and the
+    // armed/blink state can react immediately when it is toggled.
+    m_pAutoRecordEnabled = std::make_unique<ControlObject>(
+            ConfigKey(RECORDING_PREF_KEY, "auto_record_enabled"),
+            true,    // bIgnoreNops
+            false,   // bTrack
+            true);   // bPersist
+    m_bAutoRecordEnabled = m_pAutoRecordEnabled->get() != 0.0;
+    connect(m_pAutoRecordEnabled.get(),
+            &ControlObject::valueChanged,
+            this,
+            &RecordingManager::slotAutoRecordEnabledChanged);
+
+    // Blink-capable display control that skins bind the record button to. It is a
+    // mirror of the recording state plus a blinking "armed" state. It is separate
+    // from [Recording],status because EngineRecord polls that as its record-state
+    // machine and must not see the blink toggling the value.
+    m_pCoRecStatusIndicator = std::make_unique<ControlIndicator>(
+            ConfigKey(RECORDING_PREF_KEY, "status_indicator"));
+    updateAutoRecordIndicator();
 
     // Register EngineRecord with the engine sidechain.
     EngineSideChain* pSidechain = pEngine->getSideChain();
@@ -55,6 +82,58 @@ RecordingManager::RecordingManager(UserSettingsPointer pConfig, EngineMixer* pEn
                 this,
                 &RecordingManager::slotDurationRecorded);
         pSidechain->addSideChainWorker(pEngineRecord);
+    }
+}
+
+void RecordingManager::setupDeckPlayMonitoring() {
+    // Mirrors VinylControlManager: watch the deck count and create a "play"
+    // proxy for each (current and future) deck.
+    m_pNumDecks = std::make_unique<ControlProxy>(
+            QStringLiteral("[App]"), QStringLiteral("num_decks"), this);
+    m_pNumDecks->connectValueChanged(this, &RecordingManager::slotNumDecksChanged);
+    slotNumDecksChanged(m_pNumDecks->get());
+}
+
+void RecordingManager::slotNumDecksChanged(double dNumDecks) {
+    const int numDecks = static_cast<int>(dNumDecks);
+    for (int i = m_iNumConfiguredDecks; i < numDecks; ++i) {
+        const QString group = PlayerManager::groupForDeck(i);
+        // Parented to this, so cleaned up with the RecordingManager.
+        ControlProxy* pPlay = new ControlProxy(group, QStringLiteral("play"), this);
+        pPlay->connectValueChanged(this, [this](double value) {
+            slotDeckPlayChanged(value);
+        });
+    }
+    m_iNumConfiguredDecks = std::max(m_iNumConfiguredDecks, numDecks);
+}
+
+void RecordingManager::slotDeckPlayChanged(double value) {
+    // Edge-triggered: only a 0->1 transition while armed (and not already
+    // recording) starts a recording. A manual stop is therefore respected until
+    // the next deck-play start.
+    if (value > 0.0 && m_bAutoRecordEnabled && !isRecordingActive()) {
+        qDebug() << "Auto-record: a deck started playing, starting recording";
+        startRecording();
+    }
+}
+
+void RecordingManager::slotAutoRecordEnabledChanged(double value) {
+    m_bAutoRecordEnabled = value != 0.0;
+    updateAutoRecordIndicator();
+}
+
+void RecordingManager::updateAutoRecordIndicator() {
+    if (m_bRecording) {
+        // Solid "recording".
+        m_pCoRecStatusIndicator->setBlinkValue(ControlIndicator::OFF);
+        m_pCoRecStatusIndicator->set(RECORD_ON);
+    } else if (m_bAutoRecordEnabled) {
+        // Armed and waiting for a deck to start: blink.
+        m_pCoRecStatusIndicator->setBlinkValue(ControlIndicator::RATIO1TO1_500MS);
+    } else {
+        // Idle.
+        m_pCoRecStatusIndicator->setBlinkValue(ControlIndicator::OFF);
+        m_pCoRecStatusIndicator->set(RECORD_OFF);
     }
 }
 
@@ -283,6 +362,10 @@ void RecordingManager::slotIsRecording(bool isRecordingActive, bool error) {
     // Notify the GUI controls, see dlgrecording.cpp.
     m_bRecording = isRecordingActive;
     emit isRecording(isRecordingActive);
+
+    // Update the blink-capable record-button indicator: solid while recording,
+    // back to blinking if auto-record is still armed, otherwise off.
+    updateAutoRecordIndicator();
 
     if (error) {
         ErrorDialogProperties* props = ErrorDialogHandler::instance()->newDialogProperties();

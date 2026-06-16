@@ -50,6 +50,7 @@ class DlgPrefRecord : public DlgPreferencePage, public Ui::DlgPrefRecordDlg  {
     void saveUseCueFile();
     void saveTracklistAsComment();
     void saveUseCueFileAnnotation();
+    void saveAutoRecord();
     void saveSplitSize();
     void loadChannelMode();
     void saveChannelMode();

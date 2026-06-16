@@ -5,6 +5,7 @@
 #include <QStandardItemModel>
 #include <QStandardPaths>
 
+#include "control/controlobject.h"
 #include "encoder/encoder.h"
 #include "encoder/encodermp3settings.h"
 #include "moc_dlgprefrecord.cpp"
@@ -15,6 +16,7 @@ namespace {
 constexpr bool kDefaultCueEnabled = true;
 constexpr bool kDefaultTracklistAsComment = true;
 constexpr bool kDefaultCueFileAnnotationEnabled = false;
+constexpr bool kDefaultAutoRecord = false;
 } // anonymous namespace
 
 DlgPrefRecord::DlgPrefRecord(QWidget* parent, UserSettingsPointer pConfig)
@@ -91,6 +93,11 @@ DlgPrefRecord::DlgPrefRecord(QWidget* parent, UserSettingsPointer pConfig)
     CheckBoxUseCueFileAnnotation->setChecked(m_pConfig->getValue<bool>(
             ConfigKey(RECORDING_PREF_KEY, "cue_file_annotation_enabled"),
             kDefaultCueFileAnnotationEnabled));
+
+    // Auto-record state is backed by the [Recording],auto_record_enabled control
+    // (persistent) so toggling it takes effect live; read the current value.
+    CheckBoxAutoRecord->setChecked(ControlObject::toBool(
+            ConfigKey(RECORDING_PREF_KEY, "auto_record_enabled")));
 
     // Setting split
     comboBoxSplitting->addItem(tr("650 MB"), SPLIT_650MB);
@@ -175,6 +182,7 @@ void DlgPrefRecord::slotApply() {
     saveUseCueFileAnnotation();
     saveSplitSize();
     saveChannelMode(); // saving channel preference (Mono/Stereo) to the config
+    saveAutoRecord();
 }
 // This function is saving the channel mode selection to the config
 void DlgPrefRecord::saveChannelMode() {
@@ -219,6 +227,9 @@ void DlgPrefRecord::slotUpdate() {
             ConfigKey(RECORDING_PREF_KEY, "CueEnabled"), kDefaultCueEnabled));
     updateTracklistAsComment();
 
+    CheckBoxAutoRecord->setChecked(ControlObject::toBool(
+            ConfigKey(RECORDING_PREF_KEY, "auto_record_enabled")));
+
     slotToggleCueEnabled();
     loadChannelMode(); // Load recording channel mode (Mono/Stereo) to keep the
                        // ui updated if reopening preferences
@@ -252,6 +263,9 @@ void DlgPrefRecord::slotResetToDefaults() {
 
     // Sets 'Enable File Annotation in CUE file' checkbox value
     CheckBoxUseCueFileAnnotation->setChecked(kDefaultCueFileAnnotationEnabled);
+
+    // Sets 'Automatically start recording' checkbox value
+    CheckBoxAutoRecord->setChecked(kDefaultAutoRecord);
 }
 
 void DlgPrefRecord::slotBrowseRecordingsDir() {
@@ -553,6 +567,13 @@ void DlgPrefRecord::saveTracklistAsComment() {
 void DlgPrefRecord::saveUseCueFileAnnotation() {
     m_pConfig->set(ConfigKey(RECORDING_PREF_KEY, "cue_file_annotation_enabled"),
             ConfigValue(CheckBoxUseCueFileAnnotation->isChecked()));
+}
+
+void DlgPrefRecord::saveAutoRecord() {
+    // Write through the control (persistent) rather than the config directly so
+    // RecordingManager updates the armed/blink state immediately.
+    ControlObject::set(ConfigKey(RECORDING_PREF_KEY, "auto_record_enabled"),
+            CheckBoxAutoRecord->isChecked() ? 1.0 : 0.0);
 }
 
 void DlgPrefRecord::saveSplitSize() {

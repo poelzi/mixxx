@@ -231,7 +231,7 @@ Description:
                 <SetVariable name="TooltipId">toggle_recording</SetVariable>
                 <SetVariable name="Size">70f,20f</SetVariable>
                 <SetVariable name="ConfigKey">[Recording],toggle_recording</SetVariable>
-                <SetVariable name="ConfigKeyDisp">[Recording],status</SetVariable>
+                <SetVariable name="ConfigKeyDisp">[Recording],status_indicator</SetVariable>
               </Template>
 
               <WidgetGroup><!-- Rec dot + RecDuration -->
@@ -246,7 +246,7 @@ Description:
                     <SetVariable name="state_1_text">&#9679;</SetVariable>
                     <SetVariable name="state_2_text">&#9679;</SetVariable>
                     <SetVariable name="Align">right</SetVariable>
-                    <SetVariable name="ConfigKeyDisp">[Recording],status</SetVariable>
+                    <SetVariable name="ConfigKeyDisp">[Recording],status_indicator</SetVariable>
                   </Template>
                   <RecordingDuration>
                     <ObjectName>RecDuration</ObjectName>

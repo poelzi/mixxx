@@ -133,6 +133,18 @@ information from filepaths (i.e. username)</string>
        </widget>
       </item>
 
+      <item row="4" column="0" colspan="3">
+       <widget class="QCheckBox" name="CheckBoxAutoRecord">
+        <property name="toolTip">
+         <string>When enabled, recording starts automatically as soon as a deck starts playing.
+The record button blinks while this is armed and waiting.</string>
+        </property>
+        <property name="text">
+         <string>Automatically start recording when a deck starts playing</string>
+        </property>
+       </widget>
+      </item>
+
      </layout>
     </widget>
    </item>
@@ -446,6 +458,7 @@ information from filepaths (i.e. username)</string>
   <tabstop>comboBoxSplitting</tabstop>
   <tabstop>CheckBoxRecordCueFile</tabstop>
   <tabstop>CheckBoxUseCueFileAnnotation</tabstop>
+  <tabstop>CheckBoxAutoRecord</tabstop>
   <tabstop>SliderCompression</tabstop>
   <tabstop>SliderQuality</tabstop>
   <tabstop>LineEditTitle</tabstop>

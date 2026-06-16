@@ -583,6 +583,10 @@ void CoreServices::initialize(QApplication* pApp) {
 
     m_pPlayerManager->addConfiguredDecks();
 
+    // Now that the decks (and their play controls) exist, let RecordingManager
+    // watch them so it can auto-start recording when a deck begins playing.
+    m_pRecordingManager->setupDeckPlayMonitoring();
+
     for (int i = 0; i < kSamplerCount; ++i) {
         m_pPlayerManager->addSampler();
     }

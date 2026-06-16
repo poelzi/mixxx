@@ -241,7 +241,7 @@
                 <ObjectName>RecDot</ObjectName>
                 <Size>15f,20f</Size>
                 <Connection>
-                  <ConfigKey>[Recording],status</ConfigKey>
+                  <ConfigKey>[Recording],status_indicator</ConfigKey>
                   <BindProperty>highlight</BindProperty>
                 </Connection>
               </Label>
@@ -252,7 +252,7 @@
                 <InactiveText>REC</InactiveText>
                 <Alignment>center</Alignment>
                 <Connection>
-                  <ConfigKey>[Recording],status</ConfigKey>
+                  <ConfigKey>[Recording],status_indicator</ConfigKey>
                   <BindProperty>highlight</BindProperty>
                 </Connection>
               </RecordingDuration>
@@ -264,7 +264,7 @@
             <SetVariable name="ObjectName">RecFeedback</SetVariable>
             <SetVariable name="Size">72f,20f</SetVariable>
             <SetVariable name="ConfigKey">[Recording],toggle_recording</SetVariable>
-            <SetVariable name="ConfigKeyDisp">[Recording],status</SetVariable>
+            <SetVariable name="ConfigKeyDisp">[Recording],status_indicator</SetVariable>
           </Template>
         </Children>
       </WidgetGroup><!-- /Recording button & recording duration label -->
