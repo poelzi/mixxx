@@ -28,6 +28,7 @@ class EncoderWave : public Encoder {
             const QString& album,
             std::chrono::seconds timecode = {}) override;
     void flush() override;
+    void updateHeader() override;
     void setEncoderSettings(const EncoderSettings& settings) override;
 
   protected:

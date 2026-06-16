@@ -266,6 +266,11 @@ void EngineRecord::process(const CSAMPLE* pBuffer, const std::size_t bufferSize)
         // by RecordingManager to update the label besides start/stop button
         if (lastDuration != m_recordedDuration) {
             emit durationRecorded(m_recordedDuration);
+            // Once per recorded second, flush the file header to disk so the
+            // recording stays a valid, playable file even if Mixxx terminates
+            // without finalizing it cleanly (crash, forced quit, power loss).
+            // This is a no-op for streaming formats (MP3/Ogg/Opus).
+            m_pEncoder->updateHeader();
         }
     }
 }

@@ -1635,6 +1635,23 @@ bool MixxxMainWindow::confirmExit() {
         }
     }
 
+    auto pRecordingManager = m_pCoreServices->getRecordingManager();
+    if (pRecordingManager && pRecordingManager->isRecordingActive()) {
+        QMessageBox::StandardButton btn = QMessageBox::question(this,
+                tr("Confirm Exit"),
+                tr("A recording is currently in progress. "
+                   "Stop the recording and exit Mixxx?"),
+                QMessageBox::Yes | QMessageBox::No,
+                QMessageBox::No);
+        if (btn == QMessageBox::No) {
+            return false;
+        }
+        // Stop the recording now, while the audio engine is still running, so
+        // the file is finalized cleanly rather than relying on the shutdown
+        // destructor ordering to close it.
+        pRecordingManager->stopRecording();
+    }
+
     return true;
 }
 

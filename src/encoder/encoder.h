@@ -40,6 +40,11 @@ class Encoder {
             std::chrono::seconds timestamp = {}) = 0;
     // called at the end when encoding is finished
     virtual void flush() = 0;
+    // Flushes the file header to disk mid-stream so the partially written file
+    // stays valid/playable even if the process terminates without a clean
+    // flush()/close (e.g. crash, forced quit, power loss). Only header-based
+    // formats (WAV/AIFF/FLAC) need this; the default is a no-op.
+    virtual void updateHeader() {}
     // Setup the encoder with the specific settings
     virtual void setEncoderSettings(const EncoderSettings& settings) = 0;
 

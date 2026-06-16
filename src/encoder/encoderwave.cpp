@@ -182,11 +182,22 @@ void EncoderWave::flush() {
     int fileSize = m_pCallback->tell();
     m_pCallback->seek(4);
     auto fileSizeBuffer = QByteArray(4, 0);
-    qToLittleEndian(fileSize - 8, listChunkHeaderBuffer.data());
+    qToLittleEndian(fileSize - 8, fileSizeBuffer.data());
     m_pCallback->write(nullptr,
             reinterpret_cast<const unsigned char*>(fileSizeBuffer.constData()),
             0,
             4);
+}
+
+void EncoderWave::updateHeader() {
+    // Force libsndfile to write a correct, up-to-date header (RIFF/data chunk
+    // sizes) to disk now, without closing the file. This keeps the on-disk file
+    // a valid, playable WAV/AIFF/FLAC at all times, so a recording survives an
+    // unclean termination (crash, forced quit, power loss) losing at most the
+    // audio written since the previous update instead of the whole file.
+    if (m_pSndfile != nullptr) {
+        sf_command(m_pSndfile, SFC_UPDATE_HEADER_NOW, nullptr, 0);
+    }
 }
 
 void EncoderWave::encodeBuffer(const CSAMPLE* pBuffer, const std::size_t bufferSize) {
